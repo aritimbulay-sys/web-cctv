@@ -1,6 +1,6 @@
 # VisionWall — Web CCTV Monitor (Dahua XVR / NVR / DVR)
 
-Dashboard web modern bergaya **Aurora Bento Glass** untuk memantau live CCTV **Dahua XVR / NVR / DVR** langsung di browser, lengkap dengan manajemen multi-user, multi-device, dan deployment Docker.
+Dashboard web modern untuk memantau live CCTV **Dahua XVR / NVR / DVR** langsung di browser, lengkap dengan manajemen multi-user, multi-device, dan deployment Docker.
 
 ## Fitur Utama
 
