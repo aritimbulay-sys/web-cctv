@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.BLVisionWall" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#050814</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:colorPrimary">#2dd4bf</item>
+        <item name="android:colorPrimaryDark">#050814</item>
+        <item name="android:colorAccent">#38bdf8</item>
+    </style>
+</resources>

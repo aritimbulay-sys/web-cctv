@@ -429,6 +429,36 @@ app.patch('/api/auth/users/:userId', requireAuth, requireRole('superadmin'), asy
   }
 });
 
+// Delete user (superadmin; admin hanya bisa hapus user buatannya)
+app.delete('/api/auth/users/:userId', requireAuth, requireRole('admin', 'superadmin'), async (req, res) => {
+  const userId = parseId(req.params.userId);
+  if (!userId) return res.status(400).json({ error: 'userId tidak valid' });
+  if (userId === req.user.id) {
+    return res.status(400).json({ error: 'Tidak bisa menghapus akun sendiri' });
+  }
+
+  try {
+    const target = await auth.getUser(userId);
+    if (!target) return res.status(404).json({ error: 'User tidak ditemukan' });
+    if (target.role === 'superadmin') {
+      return res.status(403).json({ error: 'Superadmin tidak dapat dihapus' });
+    }
+    if (req.user.role === 'admin' && (target.role !== 'user' || target.created_by !== req.user.id)) {
+      return res.status(403).json({ error: 'Admin hanya bisa menghapus user buatannya sendiri' });
+    }
+
+    await db.runAsync('UPDATE activity_log SET user_id = NULL WHERE user_id = ?', [userId]);
+    await db.runAsync('UPDATE users SET created_by = NULL WHERE created_by = ?', [userId]);
+    await db.runAsync('UPDATE devices SET created_by = ? WHERE created_by = ?', [req.user.id, userId]);
+    await db.runAsync('DELETE FROM users WHERE id = ?', [userId]);
+
+    await auth.logActivity(req.user.id, 'DELETE_USER', 'users', { userId, username: target.username }, req.ip);
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ===================== DEVICE ENDPOINTS =====================
 
 // Create device (admin/superadmin only)
@@ -460,7 +490,7 @@ app.post('/api/devices', requireAuth, requireRole('admin', 'superadmin'), async 
   }
 });
 
-// Get user's devices (password disembunyikan)
+// Get user's devices (password disembunyikan + daftar user tertaut)
 app.get('/api/devices', requireAuth, async (req, res) => {
   try {
     let userDevices;
@@ -472,7 +502,17 @@ app.get('/api/devices', requireAuth, async (req, res) => {
       userDevices = await devices.getUserDevices(req.user.id);
     }
 
-    res.json({ devices: userDevices.map(devices.sanitizeDevice) });
+    const assignMap = (req.user.role === 'superadmin' || req.user.role === 'admin')
+      ? await devices.getDeviceAssignmentsMap()
+      : null;
+
+    const list = userDevices.map((d) => {
+      const safe = devices.sanitizeDevice(d);
+      if (assignMap) safe.assignedUsers = assignMap.get(d.id) || [];
+      return safe;
+    });
+
+    res.json({ devices: list });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

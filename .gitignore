@@ -5,3 +5,9 @@ users.db
 .env
 *.log
 .DS_Store
+.vscode/
+android-tv/.gradle/
+android-tv/app/build/
+android-tv/local.properties
+*.apk
+!android-tv/BL-VisionWall.apk

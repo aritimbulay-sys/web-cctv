@@ -55,17 +55,41 @@ function requireAuth() {
   return true;
 }
 
+const VIEW_KEY = 'visionwall.view';
+
+function readStoredView() {
+  try {
+    const raw = localStorage.getItem(VIEW_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveViewState() {
+  try {
+    localStorage.setItem(VIEW_KEY, JSON.stringify({
+      layout: state.layout,
+      prevLayout: state.prevLayout,
+      focusChannel: state.focusChannel,
+      page: state.page,
+      mode: state.mode,
+    }));
+  } catch (_) {}
+}
+
 const stored = readStoredConfig();
+const storedView = readStoredView();
 let config = stored || { ...DEFAULTS };
 let currentUser = getUser();
 const state = {
   deviceId: null,
   devices: [],
-  layout: 4,
-  prevLayout: 4,
-  focusChannel: 1,
-  page: 0,
-  mode: 'hls',
+  layout: Number(storedView.layout) > 0 ? Number(storedView.layout) : 4,
+  prevLayout: Number(storedView.prevLayout) > 0 ? Number(storedView.prevLayout) : 4,
+  focusChannel: Number(storedView.focusChannel) > 0 ? Number(storedView.focusChannel) : 1,
+  page: Number(storedView.page) >= 0 ? Number(storedView.page) : 0,
+  mode: storedView.mode === 'snapshot' ? 'snapshot' : 'hls',
   tiles: new Map(),
   names: {},
   snapshotTimer: null,
@@ -196,6 +220,7 @@ function navigateGrid(delta) {
     const totalPages = Math.max(1, Math.ceil(totalChannels / state.layout));
     state.page = (state.page + delta + totalPages) % totalPages;
   }
+  saveViewState();
   renderGrid();
 }
 
@@ -330,11 +355,13 @@ function createTile(channel) {
     if (state.layout === 1) {
       state.layout = state.prevLayout;
       state.page = Math.floor((state.focusChannel - 1) / Math.max(1, state.layout));
+      saveViewState();
       renderGrid();
     } else {
       state.prevLayout = state.layout;
       state.layout = 1;
       state.focusChannel = channel;
+      saveViewState();
       renderGrid();
     }
   });
@@ -670,6 +697,18 @@ changePwdBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 changePwdBtn.addEventListener('click', () => { changePwdModal.hidden = false; });
 topbarRight.insertBefore(changePwdBtn, document.getElementById('logoutBtn'));
 
+if (typeof window.AndroidApp !== 'undefined' && typeof window.AndroidApp.openSettings === 'function') {
+  const androidSettingsBtn = document.createElement('button');
+  androidSettingsBtn.id = 'androidAppSettingsBtn';
+  androidSettingsBtn.className = 'icon-btn';
+  androidSettingsBtn.type = 'button';
+  androidSettingsBtn.title = 'Pengaturan Aplikasi Android';
+  androidSettingsBtn.setAttribute('aria-label', 'Pengaturan Aplikasi Android');
+  androidSettingsBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
+  androidSettingsBtn.addEventListener('click', () => window.AndroidApp.openSettings());
+  topbarRight.insertBefore(androidSettingsBtn, document.getElementById('logoutBtn'));
+}
+
 document.querySelectorAll('.toggle-pwd').forEach(btn => {
   btn.addEventListener('click', (e) => {
     e.preventDefault();
@@ -823,6 +862,7 @@ document.getElementById('layoutButtons').addEventListener('click', (event) => {
   state.layout = layout;
   state.page = 0;
   if (layout === 1) state.prevLayout = 4;
+  saveViewState();
   renderGrid();
 });
 
@@ -836,6 +876,7 @@ document.getElementById('modeButtons').addEventListener('click', async (event) =
     await new Promise((resolve) => setTimeout(resolve, 600));
   }
   state.mode = button.dataset.mode;
+  saveViewState();
   renderGrid();
 });
 
@@ -870,7 +911,7 @@ async function boot() {
   const isAdmin = currentUser.role === 'superadmin' || currentUser.role === 'admin';
   const isRegularUser = currentUser.role === 'user';
 
-  document.getElementById('userRole').textContent = currentUser.role.toUpperCase();
+  document.getElementById('userRole').textContent = `${currentUser.username}/${currentUser.role.toUpperCase()}`;
 
   const adminMenu = document.getElementById('adminMenu');
   const adminDashBtn = document.getElementById('adminDashBtn');

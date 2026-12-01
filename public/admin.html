@@ -256,7 +256,7 @@
                   <tr>
                     <th>Nama</th>
                     <th>Host</th>
-                    <th>Owner</th>
+                    <th>User Tertaut</th>
                     <th>Channels</th>
                     <th>Created</th>
                     <th>Action</th>
@@ -438,12 +438,13 @@
 
   <!-- Device assignment modal -->
   <div id="assignModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:1000; align-items:center; justify-content:center;">
-    <div style="background:#0d1522; border:1px solid #1d2b3d; border-radius:12px; padding:24px; max-width:420px; width:90%; max-height:80vh; overflow:auto;">
-      <h2 style="margin-top:0;" id="assignModalTitle">Assign Device</h2>
+    <div style="background:#0d1522; border:1px solid #1d2b3d; border-radius:12px; padding:24px; max-width:440px; width:90%; max-height:80vh; overflow:auto;">
+      <h2 style="margin-top:0;" id="assignModalTitle">Tautkan Device</h2>
       <div id="assignModalBody" style="margin:12px 0;"></div>
+      <div id="assignModalMsg" style="margin:10px 0; font-size:13px;"></div>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
-        <button class="btn" onclick="closeAssignModal()">Batal</button>
-        <button class="btn btn-primary" onclick="saveAssignModal()">Simpan</button>
+        <button type="button" class="btn" onclick="closeAssignModal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="saveAssignBtn" onclick="saveAssignModal()">Simpan</button>
       </div>
     </div>
   </div>
@@ -663,17 +664,20 @@
                 </button>
               ` : ''}
               ${safeRole !== 'superadmin' ? `
-                <button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" data-user-action="assign" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
+                <button class="btn btn-sm" style="background:rgba(139,92,246,.28);border-color:rgba(139,92,246,.5);color:#e9d5ff;" data-user-action="assign" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
                   Devices
                 </button>
                 ${isSuperadmin ? `
                   <button class="btn btn-sm btn-primary" data-user-action="expiry" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
                     Masa Berlaku
                   </button>
-                  <button class="btn btn-sm" style="background:#3b82f6;color:#fff;" data-user-action="reset-pwd" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
+                  <button class="btn btn-sm" style="background:rgba(56,189,248,.22);border-color:rgba(56,189,248,.45);color:#bae6fd;" data-user-action="reset-pwd" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
                     Reset Pwd
                   </button>
                 ` : ''}
+                <button class="btn btn-sm btn-danger" data-user-action="delete" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
+                  Hapus
+                </button>
               ` : ''}
             </td>
           </tr>
@@ -693,6 +697,7 @@
       else if (action === 'assign') openAssignModal(userId, username);
       else if (action === 'expiry') showSetExpiry(userId, username);
       else if (action === 'reset-pwd') showResetPassword(userId, username);
+      else if (action === 'delete') deleteUser(userId, username);
     });
 
     // Toggle password visibility di admin
@@ -868,11 +873,29 @@
       }
     }
 
+    // Delete user
+    async function deleteUser(userId, username) {
+      if (!confirm(`Hapus user "${username}"?`)) return;
+      try {
+        await api(`/api/auth/users/${userId}`, { method: 'DELETE' });
+        await Promise.all([loadUsers(), loadDevices()]);
+        const notice = document.getElementById('usersNotice');
+        if (notice) {
+          notice.textContent = `✓ User ${username} berhasil dihapus`;
+          notice.hidden = false;
+          setTimeout(() => { notice.hidden = true; }, 4000);
+        }
+      } catch (error) {
+        alert(`✕ ${error.message}`);
+      }
+    }
+
     // Assign device modal
     async function openAssignModal(userId, username) {
       assignTargetUserId = userId;
-      document.getElementById('assignModalTitle').textContent = `Assign Device — ${username}`;
+      document.getElementById('assignModalTitle').textContent = `Tautkan Device — ${username}`;
       document.getElementById('assignModalBody').innerHTML = '<span class="text-muted">Loading...</span>';
+      document.getElementById('assignModalMsg').innerHTML = '';
       document.getElementById('assignModal').style.display = 'flex';
 
       try {
@@ -880,16 +903,16 @@
           api('/api/devices'),
           api(`/api/users/${userId}/devices`),
         ]);
-        const all = devData.devices || [];
-        const assignedIds = new Set((userData.devices || []).map(d => d.id));
+        const all = (devData && devData.devices) || [];
+        const assignedIds = new Set(((userData && userData.devices) || []).map(d => d.id));
         if (all.length === 0) {
           document.getElementById('assignModalBody').innerHTML = '<span class="text-muted">Belum ada device</span>';
           return;
         }
         document.getElementById('assignModalBody').innerHTML = all.map(d => `
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:6px 0; border-bottom:1px solid #1d2b3d;">
-            <input type="checkbox" class="assign-dev-cb" value="${Number(d.id)}" ${assignedIds.has(d.id) ? 'checked' : ''} />
-            <span>${escapeHtml(d.name)} (${escapeHtml(d.host)})</span>
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.08);">
+            <input type="checkbox" class="assign-dev-cb" value="${Number(d.id)}" ${assignedIds.has(d.id) ? 'checked' : ''} style="width:16px; height:16px;" />
+            <span>${escapeHtml(d.name)} <small class="text-muted">(${escapeHtml(d.host)})</small></span>
           </label>
         `).join('');
       } catch (e) {
@@ -904,31 +927,45 @@
 
     async function saveAssignModal() {
       if (!assignTargetUserId) return;
-      const checkboxes = document.querySelectorAll('.assign-dev-cb');
-      // Get currently assigned from server? We'll diff by re-fetching
-      let currentlyAssigned = new Set();
+      const msgEl = document.getElementById('assignModalMsg');
+      const saveBtn = document.getElementById('saveAssignBtn');
+      msgEl.innerHTML = '';
+      if (saveBtn) saveBtn.disabled = true;
+
       try {
+        const checkboxes = document.querySelectorAll('.assign-dev-cb');
         const ud = await api(`/api/users/${assignTargetUserId}/devices`);
-        currentlyAssigned = new Set((ud.devices || []).map(d => d.id));
-      } catch (_) {}
+        const currentlyAssigned = new Set(((ud && ud.devices) || []).map(d => d.id));
+        const selected = new Set([...checkboxes].filter(cb => cb.checked).map(cb => Number(cb.value)));
 
-      const selected = new Set([...checkboxes].filter(cb => cb.checked).map(cb => Number(cb.value)));
-
-      // Assign new
-      for (const id of selected) {
-        if (!currentlyAssigned.has(id)) {
-          try { await api(`/api/devices/${id}/assign`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: assignTargetUserId }) }); } catch (_) {}
+        for (const id of selected) {
+          if (!currentlyAssigned.has(id)) {
+            await api(`/api/devices/${id}/assign`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ userId: assignTargetUserId }),
+            });
+          }
         }
-      }
-      // Unassign removed
-      for (const id of currentlyAssigned) {
-        if (!selected.has(id)) {
-          try { await api(`/api/devices/${id}/assign/${assignTargetUserId}`, { method: 'DELETE' }); } catch (_) {}
+        for (const id of currentlyAssigned) {
+          if (!selected.has(id)) {
+            await api(`/api/devices/${id}/assign/${assignTargetUserId}`, { method: 'DELETE' });
+          }
         }
-      }
 
-      closeAssignModal();
-      loadUsers();
+        closeAssignModal();
+        await Promise.all([loadUsers(), loadDevices()]);
+        const notice = document.getElementById('usersNotice');
+        if (notice) {
+          notice.textContent = '✓ Penautan device berhasil diperbarui';
+          notice.hidden = false;
+          setTimeout(() => { notice.hidden = true; }, 4000);
+        }
+      } catch (error) {
+        msgEl.innerHTML = `<span class="error">✕ ${escapeHtml(error.message)}</span>`;
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+      }
     }
 
     // Edit device modal
@@ -999,20 +1036,24 @@
           return;
         }
 
-        tbody.innerHTML = data.devices.map(d => `
+        tbody.innerHTML = data.devices.map(d => {
+          const linked = Array.isArray(d.assignedUsers) && d.assignedUsers.length > 0
+            ? d.assignedUsers.map(u => `<span class="badge badge-${['superadmin', 'admin', 'user'].includes(u.role) ? u.role : 'user'}" style="margin:2px 4px 2px 0;">${escapeHtml(u.username)}</span>`).join('')
+            : '<span class="text-muted">Belum ada</span>';
+          return `
           <tr>
             <td><strong>${escapeHtml(d.name)}</strong></td>
             <td>${escapeHtml(d.host)}:${Number(d.http_port) || 80}</td>
-            <td>${Number(d.created_by) || '—'}</td>
+            <td>${linked}</td>
             <td>${Number(d.channels) || 16}</td>
             <td>${escapeHtml(formatDate(d.created_at))}</td>
             <td style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button class="btn btn-sm" style="background:#f59e0b;color:#fff;" data-dev-action="edit" data-dev-id="${Number(d.id)}">Edit</button>
-              <button class="btn btn-sm btn-primary" data-dev-action="assign" data-dev-id="${Number(d.id)}" data-dev-name="${escapeHtml(d.name)}">Assign</button>
+              <button class="btn btn-sm" style="background:rgba(245,158,11,.22);border-color:rgba(245,158,11,.45);color:#fcd34d;" data-dev-action="edit" data-dev-id="${Number(d.id)}">Edit</button>
               <button class="btn btn-sm btn-danger" data-dev-action="delete" data-dev-id="${Number(d.id)}" data-dev-name="${escapeHtml(d.name)}">Hapus</button>
             </td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
       } catch (error) {
         document.getElementById('devicesBody').innerHTML = `<tr><td colspan="6" class="error">${escapeHtml(error.message)}</td></tr>`;
       }
@@ -1025,31 +1066,8 @@
       const deviceId = Number(btn.dataset.devId);
       const deviceName = btn.dataset.devName || '';
       if (action === 'edit') openEditDevice(deviceId);
-      else if (action === 'assign') showAssignDevice(deviceId, deviceName);
       else if (action === 'delete') deleteDevice(deviceId, deviceName);
     });
-
-    async function showAssignDevice(deviceId, deviceName) {
-      try {
-        const data = await api('/api/auth/users');
-        const users = (data && data.users) || [];
-        if (users.length === 0) { alert('Tidak ada user'); return; }
-        const opts = users.map(u => `${u.id}: ${u.username} (${u.role})`).join('\n');
-        const choice = prompt(`Assign device "${deviceName}" ke user.\nMasukkan ID user:\n${opts}`);
-        if (!choice) return;
-        const userId = Number(choice.split(':')[0].trim()) || Number(choice.trim());
-        if (!userId) { alert('ID tidak valid'); return; }
-        await api(`/api/devices/${deviceId}/assign`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId }),
-        });
-        alert(`✓ Device ${deviceName} berhasil di-assign ke user ${userId}`);
-        loadDevices();
-      } catch (error) {
-        alert(`✕ ${error.message}`);
-      }
-    }
 
     async function deleteDevice(deviceId, deviceName) {
       if (!confirm(`Hapus device "${deviceName}"?`)) return;
