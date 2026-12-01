@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#070c14" />
+  <title>Login — VisionWall</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background:
+        radial-gradient(900px 560px at 14% 12%, rgba(45, 212, 191, 0.22), transparent 60%),
+        radial-gradient(820px 540px at 86% 18%, rgba(139, 92, 246, 0.24), transparent 60%),
+        radial-gradient(760px 500px at 72% 90%, rgba(56, 189, 248, 0.18), transparent 62%),
+        #050814;
+      color: #eef4fb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .login-container {
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+    }
+
+    .login-box {
+      background: rgba(13, 20, 38, 0.66);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 40px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 255, 255, .12);
+    }
+
+    .login-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      text-align: center;
+      justify-content: center;
+    }
+
+    .login-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.24), rgba(139, 92, 246, 0.22));
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      box-shadow: 0 8px 24px rgba(45, 212, 191, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .login-header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .login-header small {
+      display: block;
+      font-size: 12px;
+      color: #71869b;
+      margin-top: 4px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: #71869b;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #1d2b3d;
+      border-radius: 9px;
+      background: rgba(13, 21, 34, 0.5);
+      color: #e8f1f7;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #25d3b0;
+      box-shadow: 0 0 0 3px rgba(37, 211, 176, 0.1);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2dd4bf 0%, #38bdf8 100%);
+      color: #03191d;
+      box-shadow: 0 8px 24px rgba(45, 212, 191, 0.25);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .error {
+      display: none;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(255, 93, 108, 0.1);
+      border: 1px solid #ff5d6c;
+      color: #ff5d6c;
+      font-size: 13px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12px;
+      color: #52677c;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <div class="login-header">
+        <div class="login-icon">👁️</div>
+        <div>
+          <h1>VisionWall</h1>
+          <small>XVR/NVR/DVR Live Monitor</small>
+        </div>
+      </div>
+
+      <div class="error" id="errorMsg"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" type="text" required autofocus autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div style="position: relative;">
+            <input id="password" type="password" required autocomplete="current-password" />
+            <button type="button" id="togglePassword" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #25d3b0; cursor: pointer; padding: 4px; font-size: 18px;">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="loginBtn">Masuk</button>
+      </form>
+
+      <div class="footer">
+        © 2026 A.S.B. Hak cipta dilindungi.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const userInput = document.getElementById('username');
+    const passInput = document.getElementById('password');
+    const loginBtn = document.getElementById('loginBtn');
+    const errorMsg = document.getElementById('errorMsg');
+    const toggleBtn = document.getElementById('togglePassword');
+
+    // Toggle show/hide password
+    toggleBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const isPassword = passInput.type === 'password';
+      passInput.type = isPassword ? 'text' : 'password';
+      toggleBtn.textContent = isPassword ? '🙈' : '👁️';
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginBtn.disabled = true;
+      errorMsg.classList.remove('show');
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: userInput.value,
+            password: passInput.value,
+          }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          errorMsg.textContent = data.error || 'Login gagal';
+          errorMsg.classList.add('show');
+          loginBtn.disabled = false;
+          return;
+        }
+
+        // Simpan token dan redirect
+        localStorage.setItem('visionwall.token', data.token);
+        localStorage.setItem('visionwall.user', JSON.stringify(data.user));
+        window.location.href = '/';
+      } catch (error) {
+        errorMsg.textContent = error.message;
+        errorMsg.classList.add('show');
+        loginBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

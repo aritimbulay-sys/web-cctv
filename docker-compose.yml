@@ -1,0 +1,19 @@
+services:
+  web-cctv:
+    build: .
+    container_name: web-cctv
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    environment:
+      PORT: 3100
+      DATA_DIR: /app/data
+      STREAM_DIR: /tmp/web-cctv-hls
+      STREAM_ENCODER: libx264
+      STREAM_BITRATE: 1000k
+      STREAM_MAX: 16
+      STREAM_IDLE_TIMEOUT: 90000
+    volumes:
+      - ./data:/app/data
+    tmpfs:
+      - /tmp/web-cctv-hls:size=256m

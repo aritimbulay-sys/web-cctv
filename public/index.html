@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#070c14" />
+  <title>VisionWall — Monitor CCTV XVR</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span></span></div>
+        <div class="brand-text">
+          <strong>VISION<span>WALL</span></strong>
+          <small>XVR/NVR/DVR LIVE MONITOR</small>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <div class="side-label">MENU</div>
+        <button type="button" class="nav-item active" data-nav="live">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>Live View</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="snapshot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Snapshot</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+          <span>Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="side-stats" id="adminMenu">
+        <div class="side-label">ADMIN</div>
+        <button type="button" id="adminDashBtn" class="nav-item" style="margin: 0; justify-content: center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m1 15h-2v-2h2v2m0-4h-2V7h2v6z"/></svg>
+          <span>Admin Dashboard</span>
+        </button>
+      </div>
+
+      <div class="side-stats">
+        <div class="side-label">RINGKASAN</div>
+        <div class="side-stat">
+          <span>Total Channel</span>
+          <strong id="statChannels">—</strong>
+        </div>
+        <div class="side-stat">
+          <span>Sedang Live</span>
+          <strong class="accent" id="statLive">—</strong>
+        </div>
+        <div class="side-stat">
+          <span>Mode Tampil</span>
+          <strong id="statMode">LIVE</strong>
+        </div>
+      </div>
+
+      <div class="side-foot">
+        <span class="pulse"></span>
+        <div>
+          <strong>Sistem Aktif</strong>
+          <small>VisionWall v1.0</small>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+    <header class="topbar">
+      <div class="page-head">
+        <span class="eyebrow">MONITOR / LIVE</span>
+        <h1>Dashboard CCTV</h1>
+      </div>
+
+      <div class="device-chip" id="deviceChip">
+        <span class="pulse"></span>
+        <span id="deviceLabel">Mendeteksi perangkat…</span>
+      </div>
+      <select id="deviceSelector" style="margin-left: 12px; padding: 6px 10px; border-radius: 8px; background: rgba(13,21,34,.6); color: #e8f1f7; border: 1px solid #1d2b3d; font-size: 13px; display: none;"></select>
+
+      <div class="topbar-right">
+        <div class="clock">
+          <strong id="clockTime">--:--:--</strong>
+          <small id="clockDate">—</small>
+        </div>
+        <div style="font-size: 11px; color: #71869b; padding: 6px 12px; border-radius: 6px; background: rgba(255,255,255,.04);">
+          <strong id="userRole">USER</strong>
+        </div>
+        <button class="icon-btn" id="settingsBtn" type="button" title="Pengaturan" aria-label="Pengaturan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="icon-btn" id="logoutBtn" type="button" title="Logout" aria-label="Logout" style="color: #ff5d6c;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 3l3 3m0 0l-3 3m3-3H9"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="connection" id="connection">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Menghubungkan ke XVR…</span>
+        <span class="status-sub" id="statusSub">192.168.110.5</span>
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="control-label">TAMPILAN</div>
+        <div class="segmented" id="layoutButtons">
+          <button type="button" data-layout="1" title="1 kamera">1</button>
+          <button type="button" data-layout="4" class="active" title="4 kamera">4</button>
+          <button type="button" data-layout="9" title="9 kamera">9</button>
+          <button type="button" data-layout="16" title="16 kamera">16</button>
+        </div>
+        <div class="segmented pager" id="pageNav" hidden>
+          <button type="button" id="prevPageBtn" title="Channel / halaman sebelumnya (←)" aria-label="Sebelumnya">‹</button>
+          <span class="pager-label" id="pageLabel">1/1</span>
+          <button type="button" id="nextPageBtn" title="Channel / halaman berikutnya (→)" aria-label="Berikutnya">›</button>
+        </div>
+        <div class="divider"></div>
+        <div class="control-label">MODE</div>
+        <div class="segmented" id="modeButtons">
+          <button type="button" data-mode="hls" class="active">LIVE</button>
+          <button type="button" data-mode="snapshot">SNAPSHOT</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="stage">
+      <div class="grid cols-2" id="cameraGrid"></div>
+      <button type="button" class="stage-nav prev" id="stagePrevBtn" title="Channel / tampilan sebelumnya" aria-label="Sebelumnya" hidden>‹</button>
+      <button type="button" class="stage-nav next" id="stageNextBtn" title="Channel / tampilan berikutnya" aria-label="Berikutnya" hidden>›</button>
+    </main>
+
+    <footer class="footer">
+      <span>© 2026 A.S.B. Hak cipta dilindungi.</span>
+      <span id="footerInfo">RTSP → H.264 → HLS</span>
+    </footer>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">KONFIGURASI PERANGKAT</span>
+          <h2 id="modalTitle">Hubungkan ke XVR</h2>
+        </div>
+        <button class="icon-btn" id="closeSettings" type="button" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="settingsForm" autocomplete="off">
+        <div class="field-grid">
+          <label class="field wide">
+            <span>Alamat IP / Host XVR</span>
+            <input name="host" id="fieldHost" value="192.168.110.5" required />
+          </label>
+          <label class="field">
+            <span>Port HTTP</span>
+            <input name="httpPort" id="fieldHttpPort" type="number" value="80" min="1" max="65535" />
+          </label>
+          <label class="field">
+            <span>Port RTSP</span>
+            <input name="rtspPort" id="fieldRtspPort" type="number" value="554" min="1" max="65535" />
+          </label>
+          <label class="field">
+            <span>Username</span>
+            <input name="username" id="fieldUsername" value="admin" autocomplete="username" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input name="password" id="fieldPassword" type="password" autocomplete="current-password" placeholder="Masukkan password XVR" />
+          </label>
+          <label class="field">
+            <span>Jumlah channel</span>
+            <input name="channels" id="fieldChannels" type="number" value="16" min="1" max="64" />
+          </label>
+          <label class="field">
+            <span>Interval snapshot (ms)</span>
+            <input name="snapshotInterval" id="fieldSnapshotInterval" type="number" value="2000" min="500" max="10000" step="500" />
+          </label>
+          <label class="field wide">
+            <span>Stream RTSP</span>
+            <select name="subtype" id="fieldSubtype">
+              <option value="1">Substream / rendah (disarankan)</option>
+              <option value="0">Mainstream / tinggi</option>
+              <option value="2">Substream 2</option>
+              <option value="3">Substream 3</option>
+            </select>
+          </label>
+        </div>
+
+        <p class="hint">Kredensial disimpan di browser ini dan dikirim ke server lokal untuk autentikasi Digest Dahua. Tidak dikirim ke internet.</p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="testBtn">Tes koneksi</button>
+          <button type="submit" class="btn primary" id="saveBtn">Simpan &amp; muat ulang</button>
+        </div>
+        <div class="test-result" id="testResult" hidden></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <!-- Change Password Modal -->
+  <div class="modal-backdrop" id="changePasswordModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="changePwdTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">KEAMANAN AKUN</span>
+          <h2 id="changePwdTitle">Ganti Password</h2>
+        </div>
+        <button class="icon-btn" id="closePwdModal" type="button" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="changePasswordForm" autocomplete="off">
+        <div class="field-grid">
+          <label class="field wide">
+            <span>Password Lama</span>
+            <div style="position: relative;">
+              <input type="password" id="oldPassword" required autocomplete="current-password" />
+              <button type="button" class="toggle-pwd" data-input="oldPassword" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #25d3b0; cursor: pointer; padding: 4px;">👁️</button>
+            </div>
+          </label>
+          <label class="field wide">
+            <span>Password Baru</span>
+            <div style="position: relative;">
+              <input type="password" id="newPassword" required autocomplete="new-password" />
+              <button type="button" class="toggle-pwd" data-input="newPassword" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #25d3b0; cursor: pointer; padding: 4px;">👁️</button>
+            </div>
+          </label>
+          <label class="field wide">
+            <span>Konfirmasi Password Baru</span>
+            <div style="position: relative;">
+              <input type="password" id="confirmPassword" required autocomplete="new-password" />
+              <button type="button" class="toggle-pwd" data-input="confirmPassword" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #25d3b0; cursor: pointer; padding: 4px;">👁️</button>
+            </div>
+          </label>
+        </div>
+
+        <div id="changePwdMsg" style="margin: 16px 0; font-size: 13px;"></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="cancelPwdBtn">Batal</button>
+          <button type="submit" class="btn primary">Ganti Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/vendor/hls.js/hls.min.js"></script>
+  <script src="/app.js?v=5"></script>
+</body>
+</html>

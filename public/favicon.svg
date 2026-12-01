@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <style>
+      .bg { fill: #0a1c2b; }
+      .border { stroke: #25d3b0; stroke-width: 2.5; fill: none; }
+      .circle { fill: #25d3b0; }
+    </style>
+  </defs>
+  <!-- Background -->
+  <rect class="bg" width="128" height="128"/>
+  <!-- Rounded square border -->
+  <rect class="border" x="12" y="12" width="104" height="104" rx="16" ry="16"/>
+  <!-- Center circle (play/record icon) -->
+  <circle class="circle" cx="64" cy="64" r="12"/>
+  <!-- Outer glow circle -->
+  <circle class="border" cx="64" cy="64" r="22"/>
+</svg>

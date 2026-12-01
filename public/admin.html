@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#070c14" />
+  <title>Admin Dashboard — VisionWall</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .admin-container { width: 100%; max-width: 1400px; margin: 0 auto; padding: 22px 24px; flex: 1; min-height: 0; overflow-y: auto; }
+    .tab-buttons {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 20px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid rgba(255, 255, 255, .10);
+      backdrop-filter: blur(12px);
+    }
+    .tab-button {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: #8ea3bc;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+    .tab-button:hover { color: #eef4fb; background: rgba(255, 255, 255, .05); }
+    .tab-button.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(45, 212, 191, .24), rgba(56, 189, 248, .18));
+      box-shadow: inset 0 0 0 1px rgba(45, 212, 191, .35);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .notice-banner {
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(45, 212, 191, .12);
+      border: 1px solid rgba(45, 212, 191, .35);
+      color: #5eead4;
+      font-size: 13px;
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+    }
+    .notice-banner[hidden] { display: none; }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, .10);
+      background: rgba(14, 21, 40, .52);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .06);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th { background: rgba(255, 255, 255, .03); padding: 13px 14px; text-align: left; color: #2dd4bf; font-weight: 600; font-size: 12px; letter-spacing: .04em; }
+    td { padding: 13px 14px; border-top: 1px solid rgba(255, 255, 255, .065); }
+    tr:hover { background: rgba(255, 255, 255, .025); }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .form-row.full { grid-template-columns: 1fr; }
+    .form-group { display: flex; flex-direction: column; margin-bottom: 14px; }
+    .form-row .form-group { margin-bottom: 0; }
+    label { font-size: 12px; color: #9db2c9; margin-bottom: 6px; }
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 10px;
+      background: rgba(7, 12, 24, .65);
+      color: #eef4fb;
+      outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    input:focus, select:focus {
+      border-color: #2dd4bf;
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, .14);
+    }
+    .btn {
+      padding: 10px 16px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      background: rgba(255, 255, 255, .06);
+      color: #eef4fb;
+      transition: .18s ease;
+    }
+    .btn:hover { background: rgba(255, 255, 255, .11); }
+    .btn-primary {
+      background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+      border-color: transparent;
+      color: #03191d;
+      box-shadow: 0 6px 20px rgba(45, 212, 191, .22);
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-danger { background: rgba(251, 113, 133, .22); border-color: rgba(251, 113, 133, .45); color: #fda4af; }
+    .btn-danger:hover { background: rgba(251, 113, 133, .34); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-superadmin { background: rgba(139, 92, 246, .25); border: 1px solid rgba(139, 92, 246, .45); color: #ddd6fe; }
+    .badge-admin { background: rgba(56, 189, 248, .22); border: 1px solid rgba(56, 189, 248, .42); color: #bae6fd; }
+    .badge-user { background: rgba(148, 163, 184, .18); border: 1px solid rgba(148, 163, 184, .32); color: #cbd5e1; }
+    .badge-enabled { background: rgba(45, 212, 191, .18); border: 1px solid rgba(45, 212, 191, .35); color: #5eead4; }
+    .badge-disabled { background: rgba(251, 113, 133, .18); border: 1px solid rgba(251, 113, 133, .35); color: #fda4af; }
+    .modal-form {
+      background: rgba(14, 21, 40, .58);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 18px;
+      padding: 26px;
+      max-width: 540px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08);
+    }
+    .text-muted { color: #8ea3bc; font-size: 12px; margin-top: 4px; }
+    .success { color: #5eead4; }
+    .error { color: #fda4af; }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span></span></div>
+        <div class="brand-text">
+          <strong>VISION<span>WALL</span></strong>
+          <small>ADMIN</small>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <div class="side-label">MENU</div>
+        <button class="nav-item active" data-nav="users">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Manage User</span>
+        </button>
+        <button class="nav-item" data-nav="devices">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><path d="M2 17h20"/></svg>
+          <span>Devices</span>
+        </button>
+        <button class="nav-item" data-nav="logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          <span>Activity Log</span>
+        </button>
+      </nav>
+
+      <button class="nav-item" id="backBtn" style="margin-top: auto; color: #ff5d6c;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 3l3 3m0 0l-3 3m3-3H9"/></svg>
+        <span>Back</span>
+      </button>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="page-head">
+          <span class="eyebrow">ADMIN / MANAGEMENT</span>
+          <h1>Admin Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <span style="font-size: 12px; color: #71869b;">Admin logged in</span>
+        </div>
+      </header>
+
+      <main class="admin-container">
+        <!-- USERS TAB -->
+        <div class="tab-content active" id="users-tab">
+          <div class="tab-buttons">
+            <button class="tab-button active" data-tab="users">Daftar User</button>
+            <button class="tab-button" data-tab="create-user">Tambah User</button>
+          </div>
+
+          <div id="users-list-panel" class="tab-content active">
+            <div id="usersNotice" class="notice-banner" hidden></div>
+            <div class="table-wrapper">
+              <table id="usersTable">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Created</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="usersBody">
+                  <tr><td colspan="6" style="text-align: center; color: #71869b;">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="users-create-panel" class="tab-content">
+            <div class="modal-form">
+              <h2 style="margin-top: 0;">Tambah User Baru</h2>
+              <form id="createUserForm">
+                <div class="form-group">
+                  <label>Username</label>
+                  <input type="text" id="newUsername" required />
+                </div>
+                <div class="form-group">
+                  <label>Password</label>
+                  <div style="position: relative;">
+                    <input type="password" id="newPassword" required />
+                    <button type="button" class="admin-toggle-pwd" data-input="newPassword" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #25d3b0; cursor: pointer; padding: 4px; font-size: 16px;">👁️</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Role</label>
+                  <select id="newRole" required>
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <div class="form-group" id="expiryFieldGroup">
+                  <label>Berlaku Sampai Tanggal</label>
+                  <input type="date" id="newExpiresAt" />
+                  <small class="text-muted">Kosongkan untuk tidak terbatas. Akun aktif sampai akhir tanggal tersebut.</small>
+                </div>
+                <div class="form-group">
+                  <label>Assign Device (opsional)</label>
+                  <div id="createUserDevices" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow:auto; padding:8px; border:1px solid #1d2b3d; border-radius:8px; background:rgba(13,21,34,.5);"></div>
+                </div>
+                <div id="createUserMsg" style="margin: 12px 0; font-size: 13px;"></div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Buat User</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- DEVICES TAB -->
+        <div class="tab-content" id="devices-tab">
+          <div class="tab-buttons">
+            <button class="tab-button active" data-devicetab="list">Daftar Device</button>
+            <button class="tab-button" data-devicetab="create">Tambah Device</button>
+          </div>
+
+          <div id="devices-list-panel" class="tab-content active">
+            <div id="devicesNotice" class="notice-banner" hidden></div>
+            <div class="table-wrapper">
+              <table id="devicesTable">
+                <thead>
+                  <tr>
+                    <th>Nama</th>
+                    <th>Host</th>
+                    <th>Owner</th>
+                    <th>Channels</th>
+                    <th>Created</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="devicesBody">
+                  <tr><td colspan="6" style="text-align: center; color: #71869b;">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="devices-create-panel" class="tab-content">
+            <div class="modal-form">
+              <h2 style="margin-top: 0;">Tambah Device Baru</h2>
+              <form id="createDeviceForm" autocomplete="off">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Nama Device</label>
+                    <input type="text" id="devName" autocomplete="off" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Host / IP</label>
+                    <input type="text" id="devHost" autocomplete="off" required />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>HTTP Port</label>
+                    <input type="number" id="devHttpPort" value="80" />
+                  </div>
+                  <div class="form-group">
+                    <label>RTSP Port</label>
+                    <input type="number" id="devRtspPort" value="554" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="devUsername" value="admin" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Password</label>
+                    <div style="position: relative;">
+                      <input type="password" id="devPassword" required />
+                      <button type="button" class="admin-toggle-pwd" data-input="devPassword" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #25d3b0; cursor: pointer; padding: 4px; font-size: 16px;">👁️</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Jumlah Channel</label>
+                    <input type="number" id="devChannels" value="16" />
+                  </div>
+                  <div class="form-group">
+                    <label>Subtype (0=main, 1=sub)</label>
+                    <select id="devSubtype">
+                      <option value="1" selected>1 (substream)</option>
+                      <option value="0">0 (main stream)</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="createDeviceMsg" style="margin: 12px 0; font-size: 13px;"></div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Buat Device</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACTIVITY LOG TAB -->
+        <div class="tab-content" id="logs-tab">
+          <div style="margin-bottom: 20px; display: flex; gap: 12px;">
+            <input type="text" id="logFilter" placeholder="Filter action..." style="flex: 1; max-width: 300px;" />
+            <button class="btn btn-primary" id="loadLogsBtn">Load Logs</button>
+          </div>
+          <div class="table-wrapper">
+            <table id="logsTable">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>User</th>
+                  <th>Action</th>
+                  <th>Resource</th>
+                  <th>Details</th>
+                  <th>IP</th>
+                </tr>
+              </thead>
+              <tbody id="logsBody">
+                <tr><td colspan="6" style="text-align: center; color: #71869b;">Click Load Logs</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+      <footer class="footer">
+        <span>© 2026 A.S.B. Hak cipta dilindungi.</span>
+        <span>Admin Dashboard</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Device edit modal -->
+  <div id="editDeviceModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:1000; align-items:center; justify-content:center;">
+    <div style="background:#0d1522; border:1px solid #1d2b3d; border-radius:12px; padding:24px; max-width:520px; width:90%; max-height:90vh; overflow:auto;">
+      <h2 style="margin-top:0;">Edit Device</h2>
+      <form id="editDeviceForm">
+        <input type="hidden" id="editDevId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nama Device</label>
+            <input type="text" id="editDevName" required />
+          </div>
+          <div class="form-group">
+            <label>Host / IP</label>
+            <input type="text" id="editDevHost" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>HTTP Port</label>
+            <input type="number" id="editDevHttpPort" />
+          </div>
+          <div class="form-group">
+            <label>RTSP Port</label>
+            <input type="number" id="editDevRtspPort" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="editDevUsername" required />
+          </div>
+          <div class="form-group">
+            <label>Password (kosongkan = tidak diubah)</label>
+            <input type="password" id="editDevPassword" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Jumlah Channel</label>
+            <input type="number" id="editDevChannels" />
+          </div>
+          <div class="form-group">
+            <label>Subtype</label>
+            <select id="editDevSubtype">
+              <option value="1">1 (substream)</option>
+              <option value="0">0 (main stream)</option>
+            </select>
+          </div>
+        </div>
+        <div id="editDeviceMsg" style="margin: 12px 0; font-size: 13px;"></div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn" onclick="closeEditDeviceModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- User expiry modal -->
+  <div id="expiryModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:1000; align-items:center; justify-content:center;">
+    <div style="background:#0d1522; border:1px solid #1d2b3d; border-radius:12px; padding:24px; max-width:420px; width:90%;">
+      <h2 style="margin-top:0;" id="expiryModalTitle">Masa Berlaku User</h2>
+      <form id="expiryForm">
+        <div class="form-group">
+          <label>Berlaku Sampai Tanggal</label>
+          <input type="date" id="editExpiryDate" />
+          <small class="text-muted">Kosongkan atau klik "Tidak Terbatas" untuk menghapus batas waktu.</small>
+        </div>
+        <div id="expiryModalMsg" style="margin: 12px 0; font-size: 13px;"></div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap;">
+          <button type="button" class="btn" id="clearExpiryBtn" style="margin-right:auto; background:rgba(255,93,108,.15); color:#ff5d6c; border:1px solid rgba(255,93,108,.4);">Tidak Terbatas</button>
+          <button type="button" class="btn" onclick="closeExpiryModal()">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Device assignment modal -->
+  <div id="assignModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:1000; align-items:center; justify-content:center;">
+    <div style="background:#0d1522; border:1px solid #1d2b3d; border-radius:12px; padding:24px; max-width:420px; width:90%; max-height:80vh; overflow:auto;">
+      <h2 style="margin-top:0;" id="assignModalTitle">Assign Device</h2>
+      <div id="assignModalBody" style="margin:12px 0;"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+        <button class="btn" onclick="closeAssignModal()">Batal</button>
+        <button class="btn btn-primary" onclick="saveAssignModal()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'visionwall.token';
+    const USER_KEY = 'visionwall.user';
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY);
+    }
+
+    function getUser() {
+      try {
+        return JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
+    async function api(url, options = {}) {
+      const headers = { ...options.headers };
+      const token = getToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const response = await fetch(url, { ...options, headers, cache: 'no-store' });
+      let data;
+      try { data = await response.json(); } catch (_) { data = {}; }
+
+      if (response.status === 401) {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        window.location.href = '/login.html';
+        return;
+      }
+
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      return data;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDate(timestamp) {
+      if (!timestamp) return '—';
+      return new Date(timestamp).toLocaleString('id-ID');
+    }
+
+    // Check auth & redirect if not admin/superadmin
+    const user = getUser();
+    const isSuperadmin = user.role === 'superadmin';
+    if (!getToken() || !['superadmin', 'admin'].includes(user.role)) {
+      window.location.href = '/login.html';
+    }
+
+    // Sesuaikan UI untuk role admin (non-superadmin)
+    if (!isSuperadmin) {
+      const logsNav = document.querySelector('.nav-item[data-nav="logs"]');
+      if (logsNav) logsNav.style.display = 'none';
+      const newRole = document.getElementById('newRole');
+      if (newRole) {
+        newRole.innerHTML = '<option value="user">User</option>';
+      }
+      const expiryGroup = document.getElementById('expiryFieldGroup');
+      if (expiryGroup) expiryGroup.style.display = 'none';
+    }
+
+    // Sub-tab switching (Daftar User / Tambah User)
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.getElementById('users-list-panel').classList.remove('active');
+        document.getElementById('users-create-panel').classList.remove('active');
+        document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+
+        btn.classList.add('active');
+
+        if (tab === 'users') document.getElementById('users-list-panel').classList.add('active');
+        else if (tab === 'create-user') document.getElementById('users-create-panel').classList.add('active');
+      });
+    });
+
+    // Sub-tab switching (Daftar Device / Tambah Device)
+    document.querySelectorAll('[data-devicetab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.devicetab;
+        document.getElementById('devices-list-panel').classList.remove('active');
+        document.getElementById('devices-create-panel').classList.remove('active');
+        // only toggle buttons inside devices tab
+        btn.parentElement.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+
+        btn.classList.add('active');
+
+        if (tab === 'list') document.getElementById('devices-list-panel').classList.add('active');
+        else if (tab === 'create') document.getElementById('devices-create-panel').classList.add('active');
+      });
+    });
+
+    // Nav items (sidebar — switch antara users/devices/logs)
+    function switchNav(nav) {
+      // Hide semua top-level tab content
+      document.getElementById('users-tab').classList.remove('active');
+      document.getElementById('devices-tab').classList.remove('active');
+      document.getElementById('logs-tab').classList.remove('active');
+      document.querySelectorAll('.nav-item[data-nav]').forEach(el => el.classList.remove('active'));
+
+      // Show yang dipilih
+      document.querySelector(`.nav-item[data-nav="${nav}"]`).classList.add('active');
+      document.getElementById(`${nav}-tab`).classList.add('active');
+
+      // Restore sub-panel default
+      if (nav === 'users') {
+        document.getElementById('users-list-panel').classList.add('active');
+        document.getElementById('users-create-panel').classList.remove('active');
+        loadUsers();
+      }
+      if (nav === 'devices') {
+        document.getElementById('devices-list-panel').classList.add('active');
+        document.getElementById('devices-create-panel').classList.remove('active');
+        loadDevices();
+      }
+      if (nav === 'logs') {
+        loadLogs();
+      }
+    }
+
+    document.querySelectorAll('.nav-item[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => switchNav(btn.dataset.nav));
+    });
+
+    // Back button
+    document.getElementById('backBtn').addEventListener('click', () => {
+      window.location.href = '/';
+    });
+
+    let allDevices = [];
+    let allUsers = [];
+    let assignTargetUserId = null;
+    let expiryTargetUserId = null;
+
+    function toDateInputValue(timestamp) {
+      if (!timestamp) return '';
+      const d = new Date(timestamp);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function dateInputToEndOfDayMs(dateStr) {
+      if (!dateStr) return null;
+      const ms = new Date(`${dateStr}T23:59:59.999`).getTime();
+      return Number.isFinite(ms) ? ms : null;
+    }
+
+    async function fetchAllDevices() {
+      try {
+        const data = await api('/api/devices');
+        allDevices = data.devices || [];
+      } catch (e) {
+        allDevices = [];
+      }
+      renderCreateUserDevices();
+    }
+
+    function renderCreateUserDevices() {
+      const container = document.getElementById('createUserDevices');
+      if (!container) return;
+      if (allDevices.length === 0) {
+        container.innerHTML = '<span class="text-muted">Belum ada device</span>';
+        return;
+      }
+      container.innerHTML = allDevices.map(d => `
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" class="create-dev-cb" value="${Number(d.id)}" />
+          <span>${escapeHtml(d.name)} (${escapeHtml(d.host)})</span>
+        </label>
+      `).join('');
+    }
+
+    // Load users
+    async function loadUsers() {
+      try {
+        const data = await api('/api/auth/users');
+        const tbody = document.getElementById('usersBody');
+
+        if (!data || !data.users || data.users.length === 0) {
+          allUsers = [];
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #71869b;">No users found</td></tr>';
+          return;
+        }
+        allUsers = data.users;
+
+        tbody.innerHTML = data.users.map(u => {
+          const isExpired = u.expires_at && u.expires_at < Date.now();
+          const expiryLabel = u.expires_at
+            ? (isExpired ? `<span style="color:#ff5d6c;">${escapeHtml(formatDate(u.expires_at))} (EXPIRED)</span>` : escapeHtml(formatDate(u.expires_at)))
+            : '∞ Tidak terbatas';
+          const safeRole = ['superadmin', 'admin', 'user'].includes(u.role) ? u.role : 'user';
+          return `
+          <tr>
+            <td><strong>${escapeHtml(u.username)}</strong></td>
+            <td><span class="badge badge-${safeRole}">${escapeHtml(safeRole.toUpperCase())}</span></td>
+            <td>${escapeHtml(formatDate(u.created_at))}</td>
+            <td>${expiryLabel}</td>
+            <td><span class="badge ${u.enabled ? 'badge-enabled' : 'badge-disabled'}">${u.enabled ? 'ACTIVE' : 'DISABLED'}</span></td>
+            <td style="display: flex; gap: 6px; flex-wrap: wrap;">
+              ${isSuperadmin ? `
+                <button class="btn btn-sm btn-danger" data-user-action="toggle" data-user-id="${Number(u.id)}" data-enabled="${u.enabled ? '1' : '0'}">
+                  ${u.enabled ? 'Disable' : 'Enable'}
+                </button>
+              ` : ''}
+              ${safeRole !== 'superadmin' ? `
+                <button class="btn btn-sm" style="background:#8b5cf6;color:#fff;" data-user-action="assign" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
+                  Devices
+                </button>
+                ${isSuperadmin ? `
+                  <button class="btn btn-sm btn-primary" data-user-action="expiry" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
+                    Masa Berlaku
+                  </button>
+                  <button class="btn btn-sm" style="background:#3b82f6;color:#fff;" data-user-action="reset-pwd" data-user-id="${Number(u.id)}" data-username="${escapeHtml(u.username)}">
+                    Reset Pwd
+                  </button>
+                ` : ''}
+              ` : ''}
+            </td>
+          </tr>
+        `}).join('');
+      } catch (error) {
+        document.getElementById('usersBody').innerHTML = `<tr><td colspan="6" class="error">${escapeHtml(error.message)}</td></tr>`;
+      }
+    }
+
+    document.getElementById('usersBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-user-action]');
+      if (!btn) return;
+      const action = btn.dataset.userAction;
+      const userId = Number(btn.dataset.userId);
+      const username = btn.dataset.username || '';
+      if (action === 'toggle') toggleUser(userId, btn.dataset.enabled === '1');
+      else if (action === 'assign') openAssignModal(userId, username);
+      else if (action === 'expiry') showSetExpiry(userId, username);
+      else if (action === 'reset-pwd') showResetPassword(userId, username);
+    });
+
+    // Toggle password visibility di admin
+    document.querySelectorAll('.admin-toggle-pwd').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const inputId = btn.dataset.input;
+        const input = document.getElementById(inputId);
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        btn.textContent = isPassword ? '🙈' : '👁️';
+      });
+    });
+
+    // Create user
+    document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('createUserMsg');
+      
+      try {
+        const username = document.getElementById('newUsername').value.trim();
+        const password = document.getElementById('newPassword').value;
+        const role = document.getElementById('newRole').value;
+        const expiresDate = document.getElementById('newExpiresAt').value;
+        const expiresAt = dateInputToEndOfDayMs(expiresDate);
+
+        if (password.length < 6) {
+          msgEl.innerHTML = '<span class="error">✕ Password minimal 6 karakter</span>';
+          return;
+        }
+
+        const response = await api('/api/auth/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, role, expiresAt }),
+        });
+
+        // Assign selected devices
+        const selected = [...document.querySelectorAll('.create-dev-cb:checked')].map(cb => Number(cb.value));
+        for (const devId of selected) {
+          try { await api(`/api/devices/${devId}/assign`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: response.userId }) }); } catch (_) {}
+        }
+
+        msgEl.innerHTML = '';
+        document.getElementById('createUserForm').reset();
+        renderCreateUserDevices();
+        await loadUsers();
+
+        // Otomatis navigasi ke halaman Daftar User
+        const usersTabBtn = document.querySelector('[data-tab="users"]');
+        if (usersTabBtn) usersTabBtn.click();
+        const notice = document.getElementById('usersNotice');
+        if (notice) {
+          notice.textContent = `✓ User ${username} berhasil dibuat${selected.length ? ' + ' + selected.length + ' device' : ''}`;
+          notice.hidden = false;
+          setTimeout(() => { notice.hidden = true; }, 4000);
+        }
+      } catch (error) {
+        msgEl.innerHTML = `<span class="error">✕ ${escapeHtml(error.message)}</span>`;
+      }
+    });
+
+    // Create device
+    document.getElementById('createDeviceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('createDeviceMsg');
+      try {
+        const name = document.getElementById('devName').value;
+        const host = document.getElementById('devHost').value;
+        const httpPort = Number(document.getElementById('devHttpPort').value) || 80;
+        const rtspPort = Number(document.getElementById('devRtspPort').value) || 554;
+        const username = document.getElementById('devUsername').value;
+        const password = document.getElementById('devPassword').value;
+        const channels = Number(document.getElementById('devChannels').value) || 16;
+        const subtype = Number(document.getElementById('devSubtype').value);
+
+        await api('/api/devices', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, host, httpPort, rtspPort, username, password, channels, subtype }),
+        });
+
+        msgEl.innerHTML = '';
+        document.getElementById('createDeviceForm').reset();
+        await Promise.all([loadDevices(), fetchAllDevices()]);
+
+        // Otomatis navigasi ke halaman Daftar Device
+        const devListBtn = document.querySelector('[data-devicetab="list"]');
+        if (devListBtn) devListBtn.click();
+        const notice = document.getElementById('devicesNotice');
+        if (notice) {
+          notice.textContent = `✓ Device ${name} berhasil dibuat`;
+          notice.hidden = false;
+          setTimeout(() => { notice.hidden = true; }, 4000);
+        }
+      } catch (error) {
+        msgEl.innerHTML = `<span class="error">✕ ${escapeHtml(error.message)}</span>`;
+      }
+    });
+
+    // Toggle user
+    async function toggleUser(userId, currentEnabled) {
+      try {
+        await api(`/api/auth/users/${userId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: !currentEnabled }),
+        });
+        loadUsers();
+      } catch (error) {
+        alert(`Error: ${error.message}`);
+      }
+    }
+
+    // Set expiry modal
+    function showSetExpiry(userId, username) {
+      expiryTargetUserId = userId;
+      const targetUser = allUsers.find(u => u.id === userId);
+      document.getElementById('expiryModalTitle').textContent = `Masa Berlaku — ${username}`;
+      document.getElementById('editExpiryDate').value = toDateInputValue(targetUser && targetUser.expires_at);
+      document.getElementById('expiryModalMsg').innerHTML = '';
+      document.getElementById('expiryModal').style.display = 'flex';
+    }
+
+    function closeExpiryModal() {
+      document.getElementById('expiryModal').style.display = 'none';
+      expiryTargetUserId = null;
+    }
+
+    async function saveExpiry(expiresAt) {
+      if (!expiryTargetUserId) return;
+      const msgEl = document.getElementById('expiryModalMsg');
+      try {
+        await api(`/api/auth/users/${expiryTargetUserId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expires_at: expiresAt }),
+        });
+        loadUsers();
+        closeExpiryModal();
+      } catch (error) {
+        msgEl.innerHTML = `<span class="error">✕ ${escapeHtml(error.message)}</span>`;
+      }
+    }
+
+    document.getElementById('expiryForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const dateStr = document.getElementById('editExpiryDate').value;
+      saveExpiry(dateInputToEndOfDayMs(dateStr));
+    });
+
+    document.getElementById('clearExpiryBtn').addEventListener('click', () => {
+      saveExpiry(null);
+    });
+
+    // Reset password
+    async function showResetPassword(userId, username) {
+      const newPwd = prompt(`Reset password untuk ${username}.\nMasukkan password baru (min 6 karakter):`);
+      if (!newPwd || newPwd.length < 6) {
+        if (newPwd !== null) alert('Password minimal 6 karakter');
+        return;
+      }
+
+      try {
+        await api(`/api/auth/users/${userId}/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newPassword: newPwd }),
+        });
+        alert(`✓ Password ${username} berhasil direset`);
+      } catch (error) {
+        alert(`✕ ${error.message}`);
+      }
+    }
+
+    // Assign device modal
+    async function openAssignModal(userId, username) {
+      assignTargetUserId = userId;
+      document.getElementById('assignModalTitle').textContent = `Assign Device — ${username}`;
+      document.getElementById('assignModalBody').innerHTML = '<span class="text-muted">Loading...</span>';
+      document.getElementById('assignModal').style.display = 'flex';
+
+      try {
+        const [devData, userData] = await Promise.all([
+          api('/api/devices'),
+          api(`/api/users/${userId}/devices`),
+        ]);
+        const all = devData.devices || [];
+        const assignedIds = new Set((userData.devices || []).map(d => d.id));
+        if (all.length === 0) {
+          document.getElementById('assignModalBody').innerHTML = '<span class="text-muted">Belum ada device</span>';
+          return;
+        }
+        document.getElementById('assignModalBody').innerHTML = all.map(d => `
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:6px 0; border-bottom:1px solid #1d2b3d;">
+            <input type="checkbox" class="assign-dev-cb" value="${Number(d.id)}" ${assignedIds.has(d.id) ? 'checked' : ''} />
+            <span>${escapeHtml(d.name)} (${escapeHtml(d.host)})</span>
+          </label>
+        `).join('');
+      } catch (e) {
+        document.getElementById('assignModalBody').innerHTML = `<span class="error">${escapeHtml(e.message)}</span>`;
+      }
+    }
+
+    function closeAssignModal() {
+      document.getElementById('assignModal').style.display = 'none';
+      assignTargetUserId = null;
+    }
+
+    async function saveAssignModal() {
+      if (!assignTargetUserId) return;
+      const checkboxes = document.querySelectorAll('.assign-dev-cb');
+      // Get currently assigned from server? We'll diff by re-fetching
+      let currentlyAssigned = new Set();
+      try {
+        const ud = await api(`/api/users/${assignTargetUserId}/devices`);
+        currentlyAssigned = new Set((ud.devices || []).map(d => d.id));
+      } catch (_) {}
+
+      const selected = new Set([...checkboxes].filter(cb => cb.checked).map(cb => Number(cb.value)));
+
+      // Assign new
+      for (const id of selected) {
+        if (!currentlyAssigned.has(id)) {
+          try { await api(`/api/devices/${id}/assign`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: assignTargetUserId }) }); } catch (_) {}
+        }
+      }
+      // Unassign removed
+      for (const id of currentlyAssigned) {
+        if (!selected.has(id)) {
+          try { await api(`/api/devices/${id}/assign/${assignTargetUserId}`, { method: 'DELETE' }); } catch (_) {}
+        }
+      }
+
+      closeAssignModal();
+      loadUsers();
+    }
+
+    // Edit device modal
+    async function openEditDevice(deviceId) {
+      try {
+        const data = await api('/api/devices');
+        const dev = (data.devices || []).find(d => d.id === deviceId);
+        if (!dev) { alert('Device tidak ditemukan'); return; }
+        document.getElementById('editDevId').value = dev.id;
+        document.getElementById('editDevName').value = dev.name || '';
+        document.getElementById('editDevHost').value = dev.host || '';
+        document.getElementById('editDevHttpPort').value = dev.http_port || 80;
+        document.getElementById('editDevRtspPort').value = dev.rtsp_port || 554;
+        document.getElementById('editDevUsername').value = dev.username || '';
+        document.getElementById('editDevPassword').value = '';
+        document.getElementById('editDevChannels').value = dev.channels || 16;
+        document.getElementById('editDevSubtype').value = String(dev.subtype ?? 1);
+        document.getElementById('editDeviceMsg').innerHTML = '';
+        document.getElementById('editDeviceModal').style.display = 'flex';
+      } catch (e) {
+        alert(`✕ ${e.message}`);
+      }
+    }
+
+    function closeEditDeviceModal() {
+      document.getElementById('editDeviceModal').style.display = 'none';
+    }
+
+    document.getElementById('editDeviceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById('editDeviceMsg');
+      const id = Number(document.getElementById('editDevId').value);
+      const payload = {
+        name: document.getElementById('editDevName').value,
+        host: document.getElementById('editDevHost').value,
+        httpPort: Number(document.getElementById('editDevHttpPort').value) || 80,
+        rtspPort: Number(document.getElementById('editDevRtspPort').value) || 554,
+        username: document.getElementById('editDevUsername').value,
+        channels: Number(document.getElementById('editDevChannels').value) || 16,
+        subtype: Number(document.getElementById('editDevSubtype').value),
+      };
+      const pwd = document.getElementById('editDevPassword').value;
+      if (pwd) payload.password = pwd;
+
+      try {
+        await api(`/api/devices/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        msgEl.innerHTML = '<span class="success">✓ Device berhasil diperbarui</span>';
+        loadDevices();
+        fetchAllDevices();
+        setTimeout(() => { closeEditDeviceModal(); }, 800);
+      } catch (error) {
+        msgEl.innerHTML = `<span class="error">✕ ${escapeHtml(error.message)}</span>`;
+      }
+    });
+
+    // Load devices
+    async function loadDevices() {
+      try {
+        const data = await api('/api/devices');
+        const tbody = document.getElementById('devicesBody');
+
+        if (!data || !data.devices || data.devices.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #71869b;">No devices found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.devices.map(d => `
+          <tr>
+            <td><strong>${escapeHtml(d.name)}</strong></td>
+            <td>${escapeHtml(d.host)}:${Number(d.http_port) || 80}</td>
+            <td>${Number(d.created_by) || '—'}</td>
+            <td>${Number(d.channels) || 16}</td>
+            <td>${escapeHtml(formatDate(d.created_at))}</td>
+            <td style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button class="btn btn-sm" style="background:#f59e0b;color:#fff;" data-dev-action="edit" data-dev-id="${Number(d.id)}">Edit</button>
+              <button class="btn btn-sm btn-primary" data-dev-action="assign" data-dev-id="${Number(d.id)}" data-dev-name="${escapeHtml(d.name)}">Assign</button>
+              <button class="btn btn-sm btn-danger" data-dev-action="delete" data-dev-id="${Number(d.id)}" data-dev-name="${escapeHtml(d.name)}">Hapus</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        document.getElementById('devicesBody').innerHTML = `<tr><td colspan="6" class="error">${escapeHtml(error.message)}</td></tr>`;
+      }
+    }
+
+    document.getElementById('devicesBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-dev-action]');
+      if (!btn) return;
+      const action = btn.dataset.devAction;
+      const deviceId = Number(btn.dataset.devId);
+      const deviceName = btn.dataset.devName || '';
+      if (action === 'edit') openEditDevice(deviceId);
+      else if (action === 'assign') showAssignDevice(deviceId, deviceName);
+      else if (action === 'delete') deleteDevice(deviceId, deviceName);
+    });
+
+    async function showAssignDevice(deviceId, deviceName) {
+      try {
+        const data = await api('/api/auth/users');
+        const users = (data && data.users) || [];
+        if (users.length === 0) { alert('Tidak ada user'); return; }
+        const opts = users.map(u => `${u.id}: ${u.username} (${u.role})`).join('\n');
+        const choice = prompt(`Assign device "${deviceName}" ke user.\nMasukkan ID user:\n${opts}`);
+        if (!choice) return;
+        const userId = Number(choice.split(':')[0].trim()) || Number(choice.trim());
+        if (!userId) { alert('ID tidak valid'); return; }
+        await api(`/api/devices/${deviceId}/assign`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId }),
+        });
+        alert(`✓ Device ${deviceName} berhasil di-assign ke user ${userId}`);
+        loadDevices();
+      } catch (error) {
+        alert(`✕ ${error.message}`);
+      }
+    }
+
+    async function deleteDevice(deviceId, deviceName) {
+      if (!confirm(`Hapus device "${deviceName}"?`)) return;
+      try {
+        await api(`/api/devices/${deviceId}`, { method: 'DELETE' });
+        loadDevices();
+        fetchAllDevices();
+      } catch (error) {
+        alert(`✕ ${error.message}`);
+      }
+    }
+
+    // Load logs
+    async function loadLogs() {
+      try {
+        const filter = document.getElementById('logFilter').value;
+        const data = await api(`/api/logs/activity${filter ? '?action=' + encodeURIComponent(filter) : ''}`);
+        const tbody = document.getElementById('logsBody');
+
+        if (!data || !data.logs || data.logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #71869b;">No logs found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.logs.map(l => {
+          const detailText = l.details ? (typeof l.details === 'string' ? l.details : JSON.stringify(l.details)).substring(0, 60) : '—';
+          return `
+          <tr>
+            <td style="font-size: 11px;">${escapeHtml(formatDate(l.timestamp))}</td>
+            <td>${escapeHtml(l.user_id || '—')}</td>
+            <td><strong>${escapeHtml(l.action)}</strong></td>
+            <td>${escapeHtml(l.resource || '—')}</td>
+            <td style="font-size: 11px; color: #71869b;">${escapeHtml(detailText)}</td>
+            <td>${escapeHtml(l.ip_address || '—')}</td>
+          </tr>
+        `;}).join('');
+      } catch (error) {
+        document.getElementById('logsBody').innerHTML = `<tr><td colspan="6" class="error">${escapeHtml(error.message)}</td></tr>`;
+      }
+    }
+    document.getElementById('loadLogsBtn').addEventListener('click', loadLogs);
+
+    // Initial load
+    fetchAllDevices();
+    loadUsers();
+    loadDevices();
+  </script>
+</body>
+</html>

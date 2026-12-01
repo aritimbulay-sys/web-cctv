@@ -1,0 +1,7 @@
+node_modules/
+config.json
+users.db
+.jwt_secret
+.env
+*.log
+.DS_Store
