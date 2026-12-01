@@ -70,7 +70,9 @@ Buka **http://localhost:3100**
 > Segera ganti password setelah login pertama kali.
 
 ### 2. Docker / NAS
-Project ini sudah dilengkapi `Dockerfile` dan `docker-compose.yml` (`node:20-trixie-slim`, `ffmpeg-static`, volume persisten `./data:/app/data`, dan `tmpfs` untuk segmen HLS).
+Project ini sudah dilengkapi `Dockerfile` dan `docker-compose.yml` (`node:20-trixie-slim`, `ffmpeg-static`, `network_mode: host` agar container dapat mengakses perangkat XVR di LAN secara langsung, volume persisten `./data:/app/data`, dan `tmpfs` untuk segmen HLS).
+
+> Server secara otomatis memprioritaskan resolusi **IPv4** untuk koneksi HTTP CGI dan RTSP `ffmpeg` sehingga domain dengan dual-stack IPv4/IPv6 tetap terhubung stabil ke XVR.
 
 ```bash
 mkdir -p data

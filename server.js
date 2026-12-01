@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const dns = require('dns').promises;
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -838,6 +839,11 @@ app.get('/streams/:deviceId/:channel/index.m3u8', async (req, res, next) => {
   const device = req.targetDevice;
   const channel = req.targetChannel;
   const cfg = deviceToDahuaConfig(device);
+
+  try {
+    const resolved = await dns.lookup(cfg.host, { family: 4 });
+    if (resolved && resolved.address) cfg.host = resolved.address;
+  } catch (_) { /* fallback ke host asli */ }
 
   let fps = null;
   try {
