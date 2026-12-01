@@ -3,8 +3,7 @@ services:
     build: .
     container_name: web-cctv
     restart: unless-stopped
-    ports:
-      - "3100:3100"
+    network_mode: host
     environment:
       PORT: 3100
       DATA_DIR: /app/data
