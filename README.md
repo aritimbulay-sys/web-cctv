@@ -1,4 +1,4 @@
-# VisionWall — Web CCTV Monitor (Dahua XVR / NVR / DVR)
+# VisionWall — Web CCTV Monitor (XVR / NVR / DVR)
 
 Dashboard web modern untuk memantau live CCTV **Dahua XVR / NVR / DVR** langsung di browser, lengkap dengan manajemen multi-user, multi-device, dan deployment Docker.
 
