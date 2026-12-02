@@ -89,7 +89,7 @@ const state = {
   prevLayout: Number(storedView.prevLayout) > 0 ? Number(storedView.prevLayout) : 4,
   focusChannel: Number(storedView.focusChannel) > 0 ? Number(storedView.focusChannel) : 1,
   page: Number(storedView.page) >= 0 ? Number(storedView.page) : 0,
-  mode: ['snapshot', 'mosaic', 'hls'].includes(storedView.mode) ? storedView.mode : 'hls',
+  mode: storedView.mode === 'snapshot' ? 'snapshot' : 'hls',
   tiles: new Map(),
   names: {},
   snapshotTimer: null,
@@ -227,12 +227,6 @@ function navigateGrid(delta) {
 function renderGrid() {
   destroyTiles();
   const totalChannels = state.deviceId ? Number(config.channels) || 0 : 0;
-  if (state.mode === 'mosaic' && state.layout > 9 && totalChannels > 1) {
-    state.layout = 9;
-    state.page = 0;
-    toast('Mode Mosaic mendukung maksimal 9 kamera per halaman');
-  }
-
   let channels = [];
 
   if (totalChannels > 0) {
@@ -250,24 +244,14 @@ function renderGrid() {
   }
 
   const count = channels.length;
-  const isMosaic = state.mode === 'mosaic' && count >= 2;
+  const columns = state.layout === 1 ? 1 : state.layout === 4 ? 2 : state.layout === 9 ? 3 : 4;
+  const rows = Math.max(1, Math.ceil(Math.max(1, count) / columns));
+  grid.className = `grid cols-${columns}`;
+  grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+  document.getElementById('footerInfo').textContent =
+    `${state.mode === 'hls' ? 'RTSP → H.264 → HLS' : 'HTTP snapshot · JPEG polling'} · ${count} channel tampil`;
 
-  if (isMosaic) {
-    grid.className = 'grid cols-1';
-    grid.style.gridTemplateRows = 'minmax(0, 1fr)';
-    document.getElementById('footerInfo').textContent =
-      `RTSP × ${count} → 1× H.264 Mosaic HLS · ${count} channel tampil`;
-    grid.appendChild(createMosaicTile(channels));
-  } else {
-    const columns = state.layout === 1 ? 1 : state.layout === 4 ? 2 : state.layout === 9 ? 3 : 4;
-    const rows = Math.max(1, Math.ceil(Math.max(1, count) / columns));
-    grid.className = `grid cols-${columns}`;
-    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-    document.getElementById('footerInfo').textContent =
-      `${state.mode === 'snapshot' ? 'HTTP snapshot · JPEG polling' : 'RTSP → H.264 → HLS'} · ${count} channel tampil`;
-    for (const channel of channels) grid.appendChild(createTile(channel));
-  }
-
+  for (const channel of channels) grid.appendChild(createTile(channel));
   for (const button of document.querySelectorAll('#layoutButtons button')) {
     button.classList.toggle('active', Number(button.dataset.layout) === state.layout);
   }
@@ -275,91 +259,22 @@ function renderGrid() {
     button.classList.toggle('active', button.dataset.mode === state.mode);
   }
 
-  const navKey = state.mode === 'snapshot' ? 'snapshot' : 'live';
+  const navKey = state.mode === 'hls' ? 'live' : 'snapshot';
   for (const item of document.querySelectorAll('.nav-item[data-nav]')) {
     if (item.dataset.nav === 'settings') continue;
     item.classList.toggle('active', item.dataset.nav === navKey);
   }
   document.getElementById('statChannels').textContent = String(config.channels);
-  document.getElementById('statMode').textContent =
-    state.mode === 'mosaic' ? 'MOSAIC' : state.mode === 'snapshot' ? 'JPEG' : 'LIVE';
+  document.getElementById('statMode').textContent = state.mode === 'hls' ? 'LIVE' : 'JPEG';
   updateNavigationControls(totalChannels, channels);
   updateSideStats();
 }
 
 function updateSideStats() {
-  let live = 0;
-  for (const tile of state.tiles.values()) {
-    if (tile.badge && tile.badge.textContent === 'LIVE') {
-      live += tile.isMosaic ? tile.channelsCount : 1;
-    }
-  }
+  const live = [...document.querySelectorAll('.badge-text')]
+    .filter((el) => el.textContent === 'LIVE').length;
   const el = document.getElementById('statLive');
   if (el) el.textContent = String(live);
-}
-
-function createMosaicTile(channels) {
-  const channelsKey = channels.join('-');
-  const first = pad(channels[0]);
-  const last = pad(channels[channels.length - 1]);
-  const el = document.createElement('article');
-  el.className = 'tile mosaic-tile';
-  el.dataset.mosaic = channelsKey;
-  el.innerHTML = `
-    <div class="tile-media">
-      <video muted playsinline autoplay></video>
-      <div class="scanline"></div>
-    </div>
-    <div class="tile-top">
-      <span class="ch-badge">MOSAIC CH ${first}–${last}</span>
-      <span class="live-badge"><i></i><span class="badge-text">CONNECTING</span></span>
-    </div>
-    <div class="tile-actions">
-      <button type="button" data-action="expand" title="Perbesar">⛶</button>
-      <button type="button" data-action="retry" title="Hubungkan ulang">⟳</button>
-    </div>
-    <div class="tile-bottom">
-      <span class="cam-name">Mosaic Grid (${channels.length} Kamera · 1× H.264)</span>
-      <span class="tile-time">--:--:--</span>
-    </div>
-    <div class="tile-error" hidden>
-      <strong>SINYAL MOSAIC TIDAK TERSEDIA</strong>
-      <span class="error-message">Menunggu stream…</span>
-      <button type="button" data-action="retry">Coba lagi</button>
-    </div>`;
-
-  const tile = {
-    el,
-    channel: null,
-    isMosaic: true,
-    channelsKey,
-    channelsCount: channels.length,
-    video: el.querySelector('video'),
-    img: null,
-    error: el.querySelector('.tile-error'),
-    errorText: el.querySelector('.error-message'),
-    badge: el.querySelector('.badge-text'),
-    time: el.querySelector('.tile-time'),
-    hls: null,
-    fallback: false,
-    offline: false,
-    retries: 0,
-    errorTimer: null,
-    loadTimer: null,
-  };
-  state.tiles.set(`mosaic:${channelsKey}`, tile);
-
-  el.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-action]');
-    if (!button) return;
-    event.stopPropagation();
-    const action = button.dataset.action;
-    if (action === 'expand') el.requestFullscreen?.();
-    if (action === 'retry') retryTile(tile);
-  });
-
-  attachHls(tile, `/streams/mosaic/${state.deviceId}/${channelsKey}/index.m3u8?_=${Date.now()}`);
-  return el;
 }
 
 function createTile(channel) {
@@ -457,9 +372,9 @@ function createTile(channel) {
   return el;
 }
 
-function attachHls(tile, customSource = null) {
+function attachHls(tile) {
   if (!state.deviceId) return;
-  const source = customSource || `/streams/${state.deviceId}/${tile.channel}/index.m3u8?_=${Date.now()}`;
+  const source = `/streams/${state.deviceId}/${tile.channel}/index.m3u8?_=${Date.now()}`;
 
   if (typeof Hls === 'undefined' || !Hls.isSupported()) {
     if (tile.video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -491,7 +406,7 @@ function attachHls(tile, customSource = null) {
     if (tile.hls === hls && tile.badge.textContent === 'CONNECTING') {
       setFallback(tile, 'Stream RTSP tidak tersedia — menampilkan snapshot');
     }
-  }, tile.isMosaic ? 28000 : 20000);
+  }, 20000);
 
   hls.on(Hls.Events.MANIFEST_PARSED, () => {
     if (tile.loadTimer) clearTimeout(tile.loadTimer);
@@ -525,13 +440,6 @@ function setFallback(tile, message) {
     tile.hls.destroy();
     tile.hls = null;
   }
-  if (tile.isMosaic) {
-    tile.offline = true;
-    tile.el.classList.add('offline');
-    tile.badge.textContent = 'OFFLINE';
-    showError(tile, message || 'Stream Mosaic tidak tersedia');
-    return;
-  }
   tile.fallback = true;
   tile.el.classList.add('fallback');
   tile.badge.textContent = 'JPEG';
@@ -553,17 +461,9 @@ function retryTile(tile) {
     tile.hls.destroy();
     tile.hls = null;
   }
-
-  if (tile.isMosaic) {
-    api(`/api/devices/${state.deviceId}/mosaic/${tile.channelsKey}/stop`, { method: 'POST' }).catch(() => {});
-    tile.badge.textContent = 'CONNECTING';
-    attachHls(tile, `/streams/mosaic/${state.deviceId}/${tile.channelsKey}/index.m3u8?_=${Date.now()}`);
-    return;
-  }
-
   api(`/api/devices/${state.deviceId}/streams/${tile.channel}/stop`, { method: 'POST' }).catch(() => {});
 
-  if (state.mode === 'hls' || state.mode === 'mosaic') {
+  if (state.mode === 'hls') {
     tile.badge.textContent = 'CONNECTING';
     attachHls(tile);
   } else {
@@ -969,13 +869,9 @@ document.getElementById('layoutButtons').addEventListener('click', (event) => {
 document.getElementById('modeButtons').addEventListener('click', async (event) => {
   const button = event.target.closest('button[data-mode]');
   if (!button || button.dataset.mode === state.mode) return;
-  if ((state.mode === 'hls' || state.mode === 'mosaic') && state.deviceId) {
+  if (state.mode === 'hls' && state.deviceId) {
     for (const tile of state.tiles.values()) {
-      if (tile.isMosaic) {
-        api(`/api/devices/${state.deviceId}/mosaic/${tile.channelsKey}/stop`, { method: 'POST' }).catch(() => {});
-      } else {
-        api(`/api/devices/${state.deviceId}/streams/${tile.channel}/stop`, { method: 'POST' }).catch(() => {});
-      }
+      api(`/api/devices/${state.deviceId}/streams/${tile.channel}/stop`, { method: 'POST' }).catch(() => {});
     }
     await new Promise((resolve) => setTimeout(resolve, 600));
   }
