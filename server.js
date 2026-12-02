@@ -48,6 +48,18 @@ function parseChannel(value) {
   return Number.isInteger(channel) && channel >= 1 && channel <= 64 ? channel : null;
 }
 
+function parseChannelsKey(value) {
+  if (typeof value !== 'string' || !/^\d+(-\d+)*$/.test(value)) return null;
+  const parts = value.split('-').map(Number);
+  if (parts.length < 2 || parts.length > 9) return null;
+  const seen = new Set();
+  for (const ch of parts) {
+    if (!Number.isInteger(ch) || ch < 1 || ch > 64 || seen.has(ch)) return null;
+    seen.add(ch);
+  }
+  return parts;
+}
+
 function parseId(value) {
   const id = Number(value);
   return Number.isInteger(id) && id >= 1 ? id : null;
@@ -736,6 +748,18 @@ app.post('/api/devices/:deviceId/streams/:channel/stop', requireAuth, async (req
   }
 });
 
+app.post('/api/devices/:deviceId/mosaic/:channelsKey/stop', requireAuth, async (req, res) => {
+  const channels = parseChannelsKey(req.params.channelsKey);
+  if (!channels) return res.status(400).json({ error: 'Daftar channel mosaic tidak valid' });
+  try {
+    const device = await resolveAuthorizedDevice(req, res);
+    if (!device) return;
+    res.json({ ok: streams.stopMosaic(device.id, channels.join('-')) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 app.get('/api/streams/status', requireAuth, async (req, res) => {
   try {
     if (req.user.role === 'superadmin') {
@@ -818,6 +842,54 @@ app.post('/api/test', requireAuth, requireRole('admin', 'superadmin'), async (re
 });
 
 // ===================== PROTECTED HLS STREAMING =====================
+
+// Authorization + touch untuk semua file HLS mosaic di /streams/mosaic/:deviceId/:channelsKey/*
+// (harus didefinisikan sebelum /streams/:deviceId/:channel)
+app.use('/streams/mosaic/:deviceId/:channelsKey', requireAuth, async (req, res, next) => {
+  const channels = parseChannelsKey(req.params.channelsKey);
+  if (!channels) return res.status(400).json({ error: 'Daftar channel mosaic tidak valid' });
+  try {
+    const device = await resolveAuthorizedDevice(req, res);
+    if (!device) return;
+    req.targetDevice = device;
+    req.targetChannels = channels;
+    req.targetChannelsKey = channels.join('-');
+    streams.touchMosaic(device.id, req.targetChannelsKey);
+    next();
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get('/streams/mosaic/:deviceId/:channelsKey/index.m3u8', async (req, res, next) => {
+  const device = req.targetDevice;
+  const channels = req.targetChannels;
+  const channelsKey = req.targetChannelsKey;
+  const cfg = deviceToDahuaConfig(device);
+
+  try {
+    const resolved = await dns.lookup(cfg.host, { family: 4 });
+    if (resolved && resolved.address) cfg.host = resolved.address;
+  } catch (_) { /* fallback ke host asli */ }
+
+  let fps = null;
+  try {
+    fps = await Dahua.fpsForChannel(cfg, channels[0], cfg.subtype);
+  } catch (error) {
+    console.warn(`[mosaic d${device.id} ${channelsKey}] gagal membaca FPS XVR: ${error.message}`);
+  }
+
+  const entry = streams.ensureMosaic(device.id, channels, cfg, fps);
+
+  const playlist = path.join(streams.mosaicDir(device.id, channelsKey), 'index.m3u8');
+  const deadline = Date.now() + 20000;
+  while (!fs.existsSync(playlist) && Date.now() < deadline) {
+    if (entry && entry.proc.exitCode !== null) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // Authorization + touch untuk semua file HLS di /streams/:deviceId/:channel/*
 app.use('/streams/:deviceId/:channel', requireAuth, async (req, res, next) => {
